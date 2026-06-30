@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Algoritmos sesgados en redes sociales</title>
+<style>
+  :root{
+    --bg:#14181C; --bg-card:#1E242B;
+    --accent:#2E86AB; --accent2:#4FD8E8;
+    --text:#F2F2F0; --text-dim:#9AA4AC; --border:#2C353D;
+    --good:#7FD8A4; --bad:#E8907F;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg); color:var(--text); font-family:'Inter','Segoe UI',Roboto,sans-serif; line-height:1.6; overflow-x:hidden;}
+  h1,h2,h3{font-family:'Montserrat','Inter',sans-serif; font-weight:800; letter-spacing:-0.02em;}
+  a{color:var(--accent2); text-decoration:none;}
+  svg{display:block;}
+  .node-bg{position:fixed; inset:0; z-index:0; opacity:0.3; pointer-events:none;}
+
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 5vw; background:rgba(20,24,28,0.9); backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+  nav .logo{font-weight:800; font-size:0.9rem; letter-spacing:0.08em; white-space:nowrap;}
+  nav .logo span{color:var(--accent2);}
+  .nav-scroll{overflow-x:auto; scrollbar-width:none;}
+  .nav-scroll::-webkit-scrollbar{display:none;}
+  nav ul{list-style:none; display:flex; gap:4px; flex-wrap:nowrap;}
+  nav ul li a{
+    font-size:0.74rem; color:var(--text-dim); font-weight:700; letter-spacing:0.02em;
+    white-space:nowrap; padding:7px 12px; border-radius:20px; transition:all .2s; display:flex; align-items:center; gap:6px;
+  }
+  nav ul li a .n{color:var(--accent2); font-weight:800;}
+  nav ul li a:hover{color:var(--text); background:var(--bg-card);}
+
+  section{position:relative; z-index:1; padding:110px 8vw 80px; max-width:1140px; margin:0 auto;}
+  .step-tag{
+    display:inline-flex; align-items:center; gap:10px; margin-bottom:16px;
+  }
+  .step-tag .step-num{
+    width:34px; height:34px; border-radius:50%; border:2px solid var(--accent2);
+    display:flex; align-items:center; justify-content:center; font-family:'Montserrat',sans-serif;
+    font-weight:800; font-size:0.95rem; color:var(--accent2);
+  }
+  .step-tag .step-label{font-size:0.7rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--accent2); font-weight:700;}
+  .sec-title{font-size:clamp(1.7rem,4vw,2.4rem); margin-bottom:14px;}
+  .sec-lead{color:var(--text-dim); max-width:680px; margin-bottom:32px; font-size:0.98rem;}
+
+  /* HERO */
+  #inicio{min-height:100vh; display:grid; grid-template-columns:1.1fr 0.9fr; align-items:center; gap:40px; padding-top:90px;}
+  @media(max-width:860px){#inicio{grid-template-columns:1fr;}}
+  .hero-title{font-size:clamp(2.2rem,5.5vw,4rem); line-height:1.06; margin-bottom:18px;}
+  .hero-title .glow{background:linear-gradient(90deg,var(--accent2),var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .hero-sub{max-width:520px; font-size:1.02rem; color:var(--text-dim); margin-bottom:30px;}
+  .cta-row{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:36px;}
+  .btn{padding:12px 24px; border-radius:2px; font-weight:700; font-size:0.85rem; transition:all .25s; cursor:pointer; border:1px solid transparent;}
+  .btn-primary{background:var(--accent2); color:#0A0D10;}
+  .btn-primary:hover{background:#7BE5F0; transform:translateY(-2px);}
+  .btn-ghost{border-color:var(--border); color:var(--text);}
+  .btn-ghost:hover{border-color:var(--accent2); color:var(--accent2);}
+  .meta-strip{display:flex; flex-wrap:wrap; gap:8px 22px; padding-top:22px; border-top:1px solid var(--border); color:var(--text-dim); font-size:0.8rem;}
+  .meta-strip b{color:var(--text); font-weight:600;}
+  .hero-art{width:100%; max-width:420px; justify-self:center;}
+
+  .icon-card{background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:24px; transition:border-color .25s, transform .25s;}
+  .icon-card:hover{border-color:var(--accent2); transform:translateY(-4px);}
+  .icon-card svg{width:42px; height:42px; margin-bottom:14px;}
+  .icon-card h3{font-size:1rem; margin-bottom:8px;}
+  .icon-card p{color:var(--text-dim); font-size:0.86rem;}
+  .grid-2{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:10px;}
+  @media(max-width:760px){.grid-2{grid-template-columns:1fr;}}
+
+  /* TEMA Y PROBLEMATICA */
+  .problema-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center;}
+  @media(max-width:860px){.problema-grid{grid-template-columns:1fr;}}
+  .problema-grid p{color:#D7DBDE; font-size:0.96rem; margin-bottom:14px;}
+  .problema-art{width:100%;}
+  .stat-row{display:flex; gap:16px; margin-top:20px; flex-wrap:wrap;}
+  .stat{background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:16px 18px; flex:1; min-width:130px;}
+  .stat .num{font-family:'Montserrat',sans-serif; font-weight:800; font-size:1.5rem; color:var(--accent2);}
+  .stat .label{font-size:0.76rem; color:var(--text-dim);}
+
+  /* JUSTIFICACION */
+  .just-row{display:flex; gap:18px; flex-wrap:wrap; margin-top:8px;}
+  .just-card{flex:1; min-width:260px; background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:22px;}
+  .just-card svg{width:34px; height:34px; margin-bottom:12px;}
+  .just-card h3{font-size:0.95rem; margin-bottom:8px;}
+  .just-card p{color:var(--text-dim); font-size:0.86rem;}
+
+  /* OBJETIVOS + SMART */
+  .obj-flow{display:flex; flex-direction:column; gap:0; margin-top:24px; position:relative;}
+  .obj-step{display:grid; grid-template-columns:60px 1fr; gap:20px; padding:22px 0; border-bottom:1px solid var(--border); position:relative;}
+  .obj-step:last-child{border-bottom:none;}
+  .obj-node{width:60px; height:60px; border-radius:50%; border:2px solid var(--accent2); display:flex; align-items:center; justify-content:center; font-family:'Montserrat',sans-serif; font-weight:800; color:var(--accent2); background:var(--bg-card); z-index:2;}
+  .obj-step:not(:last-child)::after{content:''; position:absolute; left:29px; top:84px; bottom:-2px; width:2px; background:var(--border);}
+  .obj-step h3{font-size:1.08rem; margin-bottom:6px;}
+  .obj-step p{color:var(--text-dim); font-size:0.88rem; margin-bottom:12px;}
+  .smart-tabs{display:flex; gap:8px; flex-wrap:wrap;}
+  .smart-tab{padding:6px 14px; border-radius:16px; border:1px solid var(--border); background:transparent; font-size:0.72rem; font-weight:700; cursor:pointer; color:var(--text-dim); transition:all .2s;}
+  .smart-tab.active{border-color:var(--accent2); color:var(--accent2); background:rgba(79,216,232,0.08);}
+  .smart-panel{display:none; margin-top:14px;}
+  .smart-panel.active{display:grid; grid-template-columns:repeat(5,1fr); gap:10px;}
+  @media(max-width:860px){.smart-panel.active{grid-template-columns:repeat(2,1fr);}}
+  .smart-letter{background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:14px 12px; text-align:center;}
+  .smart-letter .big{font-family:'Montserrat',sans-serif; font-weight:800; font-size:1.5rem; color:var(--accent2);}
+  .smart-letter .word{font-size:0.66rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--text); font-weight:700; margin:4px 0 6px;}
+  .smart-letter .desc{font-size:0.72rem; color:var(--text-dim); line-height:1.4;}
+
+  /* DIAGRAMA DE FLUJO */
+  .flow-diagram{margin-top:30px; display:flex; flex-direction:column; gap:0;}
+  .flow-node{display:grid; grid-template-columns:170px 1fr; gap:20px; align-items:stretch; position:relative;}
+  .flow-shape{
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    background:var(--bg-card); border:2px solid var(--accent2); border-radius:8px;
+    font-weight:800; font-size:0.85rem; padding:14px; color:var(--accent2);
+  }
+  .flow-detail{background:var(--bg-card); border:1px solid var(--border); border-radius:8px; padding:16px 20px; margin:8px 0; flex:1;}
+  .flow-detail .big-num{font-family:'Montserrat',sans-serif; font-size:1.3rem; font-weight:800; color:var(--text);}
+  .flow-detail .small{color:var(--text-dim); font-size:0.82rem; margin-top:4px;}
+  .flow-connector{width:2px; height:24px; background:var(--accent2); margin-left:85px; opacity:0.5;}
+
+  /* MARCO CONCEPTUAL */
+  /* uses .grid-2 + .icon-card already defined */
+
+  /* ANTECEDENTES */
+  .ante-item{display:flex; gap:18px; padding:20px 0; border-bottom:1px solid var(--border);}
+  .ante-item:last-child{border-bottom:none;}
+  .ante-item svg{width:30px; height:30px; flex-shrink:0; margin-top:2px;}
+  .ante-item h3{font-size:0.98rem; margin-bottom:6px; color:var(--accent2);}
+  .ante-item p{color:var(--text-dim); font-size:0.88rem;}
+
+  /* FODA */
+  .foda-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:20px;}
+  @media(max-width:760px){.foda-grid{grid-template-columns:1fr;}}
+  .foda-card{border-radius:6px; padding:20px; border:1px solid var(--border);}
+  .foda-card h3{font-size:0.98rem; margin-bottom:12px; display:flex; align-items:center; gap:8px;}
+  .foda-card svg{width:20px; height:20px;}
+  .foda-card ul{padding-left:16px; color:var(--text-dim); font-size:0.84rem;}
+  .foda-card li{margin-bottom:5px;}
+  .fortalezas{background:rgba(127,216,164,0.06); border-color:rgba(127,216,164,0.35);}
+  .fortalezas h3{color:var(--good);}
+  .oportunidades{background:rgba(79,216,232,0.06); border-color:rgba(79,216,232,0.35);}
+  .oportunidades h3{color:var(--accent2);}
+  .debilidades{background:rgba(232,144,127,0.06); border-color:rgba(232,144,127,0.35);}
+  .debilidades h3{color:var(--bad);}
+  .amenazas{background:rgba(232,144,127,0.1); border-color:rgba(232,144,127,0.5);}
+  .amenazas h3{color:var(--bad);}
+
+  /* CONCLUSIONES */
+  .conc-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:10px;}
+  @media(max-width:860px){.conc-grid{grid-template-columns:1fr;}}
+  .conc-card{background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:22px;}
+  .conc-card svg{width:36px; height:36px; margin-bottom:14px;}
+  .conc-card h3{font-size:0.98rem; margin-bottom:8px;}
+  .conc-card p{color:var(--text-dim); font-size:0.84rem;}
+
+  footer{text-align:center; padding:40px 8vw; color:var(--text-dim); font-size:0.82rem; border-top:1px solid var(--border); position:relative; z-index:1;}
+</style>
+</head>
+<body>
+
+<svg class="node-bg" id="nodeBg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"></svg>
+
+<nav>
+  <div class="logo">ALGO<span>·</span>SESGO</div>
+  <div class="nav-scroll">
+    <ul>
+      <li><a href="#intro"><span class="n">1</span> Intro</a></li>
+      <li><a href="#problema"><span class="n">2</span> Tema</a></li>
+      <li><a href="#justificacion"><span class="n">3</span> Justif.</a></li>
+      <li><a href="#objetivos"><span class="n">4</span> Objetivos</a></li>
+      <li><a href="#flujo"><span class="n">5</span> Flujo</a></li>
+      <li><a href="#marco"><span class="n">6</span> Marco</a></li>
+      <li><a href="#antecedentes"><span class="n">7</span> Antec.</a></li>
+      <li><a href="#foda"><span class="n">8</span> FODA</a></li>
+      <li><a href="#conclusiones"><span class="n">9</span> Cierre</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- INICIO / HERO -->
+<section id="inicio" style="padding-top:90px;">
+  <div style="display:grid; grid-template-columns:1.1fr 0.9fr; align-items:center; gap:40px;" id="inicio-grid">
+    <div>
+      <span class="step-tag"><span class="step-label">Competencias Digitales · Ciclo I · 2026-1</span></span>
+      <h1 class="hero-title">Los algoritmos<br><span class="glow">eligen por nosotros.</span></h1>
+      <p class="hero-sub">Cómo TikTok e Instagram moldean el pensamiento y las ideologías de los adolescentes peruanos.</p>
+      <div class="cta-row">
+        <a href="#intro" class="btn btn-primary">Comenzar →</a>
+      </div>
+      <div class="meta-strip">
+        <span><b>Docente:</b> Sánchez Sobrino, Marianella E.</span>
+        <span><b>Equipo:</b> Behr · Doria · Elcorrobarrutia · Novoa · Regalado</span>
+      </div>
+    </div>
+    <svg class="hero-art" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="200" cy="200" r="150" fill="none" stroke="#2C353D" stroke-width="1"/>
+      <circle cx="200" cy="200" r="110" fill="none" stroke="#2C353D" stroke-width="1"/>
+      <circle cx="200" cy="200" r="70" fill="none" stroke="#2E86AB" stroke-width="1.5" opacity="0.6"/>
+      <rect x="160" y="120" width="80" height="150" rx="14" fill="#1E242B" stroke="#4FD8E8" stroke-width="2"/>
+      <rect x="170" y="138" width="60" height="100" rx="2" fill="#14181C"/>
+      <rect x="175" y="146" width="50" height="8" rx="2" fill="#2E86AB"/>
+      <rect x="175" y="160" width="38" height="8" rx="2" fill="#4FD8E8"/>
+      <rect x="175" y="174" width="50" height="8" rx="2" fill="#2E86AB" opacity="0.6"/>
+      <rect x="175" y="188" width="30" height="8" rx="2" fill="#4FD8E8" opacity="0.8"/>
+      <rect x="175" y="202" width="44" height="8" rx="2" fill="#2E86AB" opacity="0.4"/>
+      <rect x="175" y="216" width="50" height="8" rx="2" fill="#4FD8E8" opacity="0.6"/>
+      <circle cx="196" cy="262" r="6" fill="#4FD8E8"/>
+      <circle cx="80" cy="90" r="5" fill="#4FD8E8"><animate attributeName="opacity" values="0.3;1;0.3" dur="3s" repeatCount="indefinite"/></circle>
+      <circle cx="320" cy="120" r="4" fill="#2E86AB"><animate attributeName="opacity" values="1;0.3;1" dur="2.5s" repeatCount="indefinite"/></circle>
+      <circle cx="340" cy="300" r="5" fill="#4FD8E8"><animate attributeName="opacity" values="0.4;1;0.4" dur="3.5s" repeatCount="indefinite"/></circle>
+      <circle cx="60" cy="290" r="4" fill="#2E86AB"><animate attributeName="opacity" values="1;0.4;1" dur="2.8s" repeatCount="indefinite"/></circle>
+      <line x1="80" y1="90" x2="160" y2="150" stroke="#2E86AB" stroke-width="1" opacity="0.4"/>
+      <line x1="320" y1="120" x2="240" y2="160" stroke="#2E86AB" stroke-width="1" opacity="0.4"/>
+      <line x1="340" y1="300" x2="240" y2="250" stroke="#4FD8E8" stroke-width="1" opacity="0.4"/>
+      <line x1="60" y1="290" x2="160" y2="250" stroke="#4FD8E8" stroke-width="1" opacity="0.4"/>
+    </svg>
+  </div>
+</section>
+
+<!-- 1. INTRODUCCIÓN -->
+<section id="intro">
+  <div class="step-tag"><div class="step-num">1</div><div class="step-label">Introducción</div></div>
+  <h2 class="sec-title">Un mundo mediado por algoritmos</h2>
+  <p class="sec-lead">Las redes sociales son hoy parte central de cómo nos informamos, nos comunicamos y tomamos decisiones. Detrás de cada plataforma existen algoritmos que determinan qué contenido se muestra a cada usuario, y estos sistemas no siempre son neutrales: pueden presentar sesgos que afectan la diversidad de información y refuerzan ciertas ideologías o creencias.</p>
+  <p style="color:#D7DBDE; font-size:0.96rem; max-width:760px; margin-bottom:30px;">Por ello, esta investigación busca analizar cómo funcionan estos algoritmos sesgados y cuáles son sus implicancias en la sociedad, partiendo de la idea de que entender su funcionamiento es el primer paso para usar las redes de forma más consciente.</p>
+  <div class="grid-2">
+    <div class="icon-card">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="none" stroke="#4FD8E8" stroke-width="2"/><path d="M24 6c5 5 5 31 0 36M24 6c-5 5-5 31 0 36M6 24h36" stroke="#2E86AB" stroke-width="1.5"/></svg>
+      <h3>Plataformas globales</h3>
+      <p>Influyen en cómo las personas se informan, comunican y toman decisiones diariamente, moldeando hábitos de consumo de contenido a gran escala.</p>
+    </div>
+    <div class="icon-card">
+      <svg viewBox="0 0 48 48"><rect x="8" y="14" width="32" height="22" rx="3" fill="none" stroke="#E8907F" stroke-width="2"/><path d="M16 14V10a4 4 0 014-4h8a4 4 0 014 4v4" stroke="#E8907F" stroke-width="2"/><circle cx="24" cy="25" r="3" fill="#E8907F"/></svg>
+      <h3>Algoritmos no neutrales</h3>
+      <p>Determinan qué contenido se muestra a cada usuario, con sesgos que afectan la diversidad informativa que recibe cada persona.</p>
+    </div>
+    <div class="icon-card">
+      <svg viewBox="0 0 48 48"><path d="M8 36V20m12 16V12m12 24V24m12 12V16" stroke="#7FD8A4" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <h3>Impacto medible</h3>
+      <p>Estos sesgos refuerzan estereotipos, generan desinformación y limitan el acceso a perspectivas diferentes en la opinión pública.</p>
+    </div>
+    <div class="icon-card">
+      <svg viewBox="0 0 48 48"><path d="M24 4v8m0 24v8m20-20h-8M12 24H4" stroke="#4FD8E8" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="24" r="9" fill="none" stroke="#4FD8E8" stroke-width="2"/></svg>
+      <h3>Por qué importa hoy</h3>
+      <p>Comprender estos mecanismos permite tomar decisiones más informadas sobre cómo y qué consumimos en redes sociales.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. TEMA Y PROBLEMÁTICA -->
+<section id="problema">
+  <div class="step-tag"><div class="step-num">2</div><div class="step-label">Tema y problemática</div></div>
+  <h2 class="sec-title">Algoritmos que deciden tu realidad</h2>
+  <div class="problema-grid">
+    <div>
+      <p>Los algoritmos priorizan el "engagement" sobre la diversidad, filtrando la realidad y reforzando prejuicios. En adolescentes peruanos, esto debilita el pensamiento crítico en una etapa cognitiva clave.</p>
+      <p>El riesgo ya es visible: niños siguiendo el movimiento <b style="color:var(--accent2)">"redpill"</b> y el auge viral de la ultraderecha, llegando a millones de menores.</p>
+      <div class="stat-row">
+        <div class="stat"><div class="num">2</div><div class="label">Redes: TikTok e Instagram</div></div>
+        <div class="stat"><div class="num">13–18</div><div class="label">Años, población objetivo</div></div>
+        <div class="stat"><div class="num">49</div><div class="label">Artículos académicos base</div></div>
+      </div>
+    </div>
+    <svg class="problema-art" viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="180" cy="160" r="10" fill="#4FD8E8"/>
+      <g opacity="0.85">
+        <circle cx="100" cy="90" r="42" fill="none" stroke="#2E86AB" stroke-width="1.5"/><circle cx="100" cy="90" r="6" fill="#2E86AB"/>
+        <circle cx="260" cy="90" r="42" fill="none" stroke="#E8907F" stroke-width="1.5"/><circle cx="260" cy="90" r="6" fill="#E8907F"/>
+        <circle cx="100" cy="240" r="42" fill="none" stroke="#7FD8A4" stroke-width="1.5"/><circle cx="100" cy="240" r="6" fill="#7FD8A4"/>
+        <circle cx="260" cy="240" r="42" fill="none" stroke="#4FD8E8" stroke-width="1.5"/><circle cx="260" cy="240" r="6" fill="#4FD8E8"/>
+      </g>
+      <line x1="180" y1="160" x2="100" y2="90" stroke="#4FD8E8" stroke-width="1" opacity="0.5"/>
+      <line x1="180" y1="160" x2="260" y2="90" stroke="#4FD8E8" stroke-width="1" opacity="0.5"/>
+      <line x1="180" y1="160" x2="100" y2="240" stroke="#4FD8E8" stroke-width="1" opacity="0.5"/>
+      <line x1="180" y1="160" x2="260" y2="240" stroke="#4FD8E8" stroke-width="1" opacity="0.5"/>
+      <text x="180" y="165" text-anchor="middle" fill="#0A0D10" font-size="11" font-weight="800" font-family="Montserrat,sans-serif">TÚ</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 3. JUSTIFICACIÓN -->
+<section id="justificacion">
+  <div class="step-tag"><div class="step-num">3</div><div class="step-label">Justificación de la problemática</div></div>
+  <h2 class="sec-title">¿Por qué investigar esto?</h2>
+  <p class="sec-lead">Las plataformas influyen directamente en cómo las personas acceden a la información, interpretan la realidad y construyen sus opiniones. Los algoritmos priorizan contenidos según interacciones previas y la búsqueda de mayor permanencia del usuario, lo que puede generar burbujas informativas donde solo se muestran ideas similares a las ya aceptadas.</p>
+  <p style="color:#D7DBDE; font-size:0.96rem; max-width:760px; margin-bottom:30px;">En el caso de los adolescentes peruanos, esto es aún más preocupante: la exposición constante a contenido filtrado puede fomentar actitudes extremistas, normalizar ideologías perjudiciales y limitar el desarrollo del pensamiento crítico justo en la etapa en que se construye la identidad.</p>
+  <div class="just-row">
+    <div class="just-card">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="#4FD8E8" stroke-width="2"/><path d="M24 16v8l6 4" stroke="#4FD8E8" stroke-width="2" stroke-linecap="round"/></svg>
+      <h3>Etapa cognitiva clave</h3>
+      <p>Los adolescentes peruanos están formando identidad, valores y pensamiento crítico, lo que los hace más sensibles a la influencia algorítmica.</p>
+    </div>
+    <div class="just-card">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="none" stroke="#E8907F" stroke-width="2"/><circle cx="24" cy="24" r="6" fill="none" stroke="#E8907F" stroke-width="2"/></svg>
+      <h3>Burbujas informativas</h3>
+      <p>Limitan el acceso a perspectivas diversas, facilitan la desinformación y refuerzan discursos polarizados en la sociedad.</p>
+    </div>
+    <div class="just-card">
+      <svg viewBox="0 0 48 48"><path d="M24 4l5 12 13 1-10 9 4 13-12-7-12 7 4-13-10-9 13-1z" fill="none" stroke="#7FD8A4" stroke-width="1.6"/></svg>
+      <h3>Brecha digital</h3>
+      <p>La falta de alfabetización digital en diversos sectores del país aumenta la vulnerabilidad frente a la manipulación informativa.</p>
+    </div>
+    <div class="just-card">
+      <svg viewBox="0 0 48 48"><path d="M14 24h20M24 14v20" stroke="#4FD8E8" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="24" r="18" fill="none" stroke="#4FD8E8" stroke-width="2"/></svg>
+      <h3>Aporte de la investigación</h3>
+      <p>Busca analizar el impacto real de estos algoritmos y proponer un uso más responsable y consciente de las redes sociales.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. OBJETIVOS -->
+<section id="objetivos">
+  <div class="step-tag"><div class="step-num">4</div><div class="step-label">Objetivos</div></div>
+  <h2 class="sec-title">Objetivo general</h2>
+  <p class="sec-lead">Analizar la influencia de los algoritmos en sus usuarios hasta volver el pensamiento sesgado, afectando comportamiento, ideologías y decisiones.</p>
+
+  <div class="obj-flow">
+    <div class="obj-step">
+      <div class="obj-node">01</div>
+      <div>
+        <h3>Funcionamiento del algoritmo</h3>
+        <p>Mecanismos de selección de contenido en TikTok e Instagram. 16 semanas.</p>
+        <div class="smart-tabs">
+          <button class="smart-tab active" data-tab="1">Ver SMART</button>
+        </div>
+        <div class="smart-panel active" id="panel-1">
+          <div class="smart-letter"><div class="big">S</div><div class="word">Específico</div><div class="desc">2 plataformas concretas.</div></div>
+          <div class="smart-letter"><div class="big">M</div><div class="word">Medible</div><div class="desc">10 fuentes por persona.</div></div>
+          <div class="smart-letter"><div class="big">A</div><div class="word">Alcanzable</div><div class="desc">Revisión documental.</div></div>
+          <div class="smart-letter"><div class="big">R</div><div class="word">Relevante</div><div class="desc">Núcleo del problema.</div></div>
+          <div class="smart-letter"><div class="big">T</div><div class="word">Temporal</div><div class="desc">16 semanas.</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="obj-step">
+      <div class="obj-node">02</div>
+      <div>
+        <h3>Sesgos cognitivos</h3>
+        <p>Cómo la exposición constante moldea el pensamiento adolescente (13–18 años).</p>
+        <div class="smart-tabs">
+          <button class="smart-tab" data-tab="2">Ver SMART</button>
+        </div>
+        <div class="smart-panel" id="panel-2">
+          <div class="smart-letter"><div class="big">S</div><div class="word">Específico</div><div class="desc">Adolescentes de 13–18 años.</div></div>
+          <div class="smart-letter"><div class="big">M</div><div class="word">Medible</div><div class="desc">Investigaciones previas.</div></div>
+          <div class="smart-letter"><div class="big">A</div><div class="word">Alcanzable</div><div class="desc">Estudios de campo existentes.</div></div>
+          <div class="smart-letter"><div class="big">R</div><div class="word">Relevante</div><div class="desc">Población vulnerable.</div></div>
+          <div class="smart-letter"><div class="big">T</div><div class="word">Temporal</div><div class="desc">16 semanas.</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="obj-step">
+      <div class="obj-node">03</div>
+      <div>
+        <h3>Consecuencias del sesgo</h3>
+        <p>Impacto en comportamiento, ideologías y decisiones, vía encuestas y casos de estudio.</p>
+        <div class="smart-tabs">
+          <button class="smart-tab" data-tab="3">Ver SMART</button>
+        </div>
+        <div class="smart-panel" id="panel-3">
+          <div class="smart-letter"><div class="big">S</div><div class="word">Específico</div><div class="desc">Comportamiento e ideologías.</div></div>
+          <div class="smart-letter"><div class="big">M</div><div class="word">Medible</div><div class="desc">5 estudios de caso, encuestas.</div></div>
+          <div class="smart-letter"><div class="big">A</div><div class="word">Alcanzable</div><div class="desc">Fuentes secundarias.</div></div>
+          <div class="smart-letter"><div class="big">R</div><div class="word">Relevante</div><div class="desc">Pensamiento crítico adolescente.</div></div>
+          <div class="smart-letter"><div class="big">T</div><div class="word">Temporal</div><div class="desc">16 semanas.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. DIAGRAMA DE FLUJO -->
+<section id="flujo">
+  <div class="step-tag"><div class="step-num">5</div><div class="step-label">Diagrama de flujo</div></div>
+  <h2 class="sec-title">Proceso de selección de fuentes</h2>
+  <p class="sec-lead">Criterios: idioma inglés/español · período 2020–2026 · acceso abierto · adolescentes de 13 a 18 años.</p>
+
+  <div class="flow-diagram">
+    <div class="flow-node">
+      <div class="flow-shape">IDENTIFICACIÓN</div>
+      <div class="flow-detail"><div class="big-num">259 artículos</div><div class="small">Scopus (54) · Google Scholar (155) · Redalyc (49) · OATD (1)</div></div>
+    </div>
+    <div class="flow-connector"></div>
+    <div class="flow-node">
+      <div class="flow-shape">SELECCIÓN</div>
+      <div class="flow-detail"><div class="big-num">158 seleccionados</div><div class="small">101 excluidos: sin DOI, sin acceso completo o muy antiguos</div></div>
+    </div>
+    <div class="flow-connector"></div>
+    <div class="flow-node">
+      <div class="flow-shape">ELEGIBILIDAD</div>
+      <div class="flow-detail"><div class="big-num">72 elegidos</div><div class="small">86 excluidos · verificado con NotebookLM</div></div>
+    </div>
+    <div class="flow-connector"></div>
+    <div class="flow-node">
+      <div class="flow-shape">INCLUSIÓN</div>
+      <div class="flow-detail"><div class="big-num">49 incluidos</div><div class="small">23 excluidos: poco aporte diferenciado</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. MARCO CONCEPTUAL -->
+<section id="marco">
+  <div class="step-tag"><div class="step-num">6</div><div class="step-label">Marco conceptual</div></div>
+  <h2 class="sec-title">Cuatro conceptos clave</h2>
+  <p class="sec-lead">Estas cuatro ideas sostienen el análisis: cómo se construyen las plataformas, cómo generan dependencia, qué tan conscientes son los usuarios de ello, y cómo el sistema puede llevar a la radicalización.</p>
+  <div class="grid-2">
+    <div class="icon-card">
+      <svg viewBox="0 0 48 48"><rect x="14" y="6" width="20" height="36" rx="4" fill="none" stroke="#4FD8E8" stroke-width="2"/><circle cx="24" cy="34" r="2" fill="#4FD8E8"/><path d="M18 14h12M18 20h12M18 26h8" stroke="#2E86AB" stroke-width="2" stroke-linecap="round"/></svg>
+      <h3>Recomendación continua</h3>
+      <p>Las plataformas no solo contienen videos: son infraestructuras hechas para predecir preferencias del usuario, generando un flujo sin interrupciones ("For You Page") que media cómo los jóvenes se comunican y construyen su identidad diaria.</p>
+    </div>
+    <div class="icon-card">
+      <svg viewBox="0 0 48 48"><path d="M24 6a14 14 0 00-6 26.6V38a4 4 0 004 4h4a4 4 0 004-4v-5.4A14 14 0 0024 6z" fill="none" stroke="#E8907F" stroke-width="2"/><circle cx="24" cy="20" r="4" fill="#E8907F"/></svg>
+      <h3>Adicción conductual</h3>
+      <p>La dependencia no es accidental: resulta de incentivos corporativos que diseñan algoritmos para "atrapar" al usuario, explotando vulnerabilidades psicológicas y alterando la salud mental y la conducta.</p>
+    </div>
+    <div class="icon-card">
+      <svg viewBox="0 0 48 48"><ellipse cx="24" cy="24" rx="18" ry="11" fill="none" stroke="#7FD8A4" stroke-width="2"/><circle cx="24" cy="24" r="6" fill="none" stroke="#7FD8A4" stroke-width="2"/><circle cx="24" cy="24" r="2" fill="#7FD8A4"/></svg>
+      <h3>Consciencia algorítmica</h3>
+      <p>Es el nivel de alfabetización que tiene el usuario sobre el funcionamiento y los sesgos de los sistemas que consume; una competencia que se desarrolla desde la infancia y protege frente a los riesgos digitales.</p>
+    </div>
+    <div class="icon-card">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="#2E86AB" stroke-width="2"/><circle cx="24" cy="24" r="9" fill="none" stroke="#4FD8E8" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="#4FD8E8"/></svg>
+      <h3>Radicalización digital</h3>
+      <p>El algoritmo aísla al usuario en "cámaras de eco" mediante una "microdosificación" de discursos extremistas camuflados como entretenimiento, arrastrándolo hacia un rabbit hole ideológico.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ANTECEDENTES -->
+<section id="antecedentes">
+  <div class="step-tag"><div class="step-num">7</div><div class="step-label">Antecedentes</div></div>
+  <h2 class="sec-title">Lo que dice la evidencia</h2>
+  <p class="sec-lead">Revisamos la literatura académica organizada según nuestros tres objetivos específicos, para entender qué tan sólida es la evidencia detrás de cada fenómeno.</p>
+  <div>
+    <div class="ante-item">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#4FD8E8" stroke-width="1.6"/><path d="M8 12h8M12 8v8" stroke="#4FD8E8" stroke-width="1.6"/></svg>
+      <div><h3>Funcionamiento del algoritmo</h3><p>Las plataformas no funcionan como archivos neutrales, sino como complejas infraestructuras de predicción automatizada en tiempo real (Narayanan, 2023; Cullen et al., 2025; Giuffrè, 2026). Operan bajo los incentivos de la economía de la atención, calculando qué estímulos retendrán al usuario por más tiempo (Costello et al., 2023), priorizando el enganche por encima del panorama informativo disponible.</p></div>
+    </div>
+    <div class="ante-item">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#E8907F" stroke-width="1.6"/><circle cx="12" cy="12" r="4" fill="none" stroke="#E8907F" stroke-width="1.6"/></svg>
+      <div><h3>Sesgos cognitivos</h3><p>La exposición repetitiva y el filtrado algorítmico moldean los hábitos mentales de los usuarios (Ahmmad et al., 2025; López-Barranco et al., 2026; Sotero et al., 2026), aislándolos en "burbujas de filtro" y forzando un sesgo de confirmación. El algoritmo detecta rasgos vulnerables y entrega dosis masivas de información sesgada (Griffiths et al., 2024), debilitando la conciencia algorítmica (Starks & Reich, 2024).</p></div>
+    </div>
+    <div class="ante-item">
+      <svg viewBox="0 0 24 24"><path d="M4 18l5-5 4 4 7-7" fill="none" stroke="#7FD8A4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h3>Consecuencias del sesgo</h3><p>Las consecuencias van más allá de la pantalla, manifestándose en radicalización ideológica y alteración del comportamiento (Regehr et al., 2025; Parnell et al., 2025; Casadei, 2024). El "rabbit hole" arrastra al usuario hacia posturas extremas a través de microdosis de contenido tóxico camuflado como entretenimiento, normalizando discursos hostiles en lo cotidiano.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. FODA -->
+<section id="foda">
+  <div class="step-tag"><div class="step-num">8</div><div class="step-label">FODA</div></div>
+  <h2 class="sec-title">Análisis del equipo</h2>
+  <div class="foda-grid">
+    <div class="foda-card fortalezas"><h3><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" fill="none" stroke="#7FD8A4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Fortalezas</h3><ul><li>Rápida organización</li><li>Creatividad y flexibilidad</li><li>Responsabilidad e interés</li><li>Eficacia bajo presión</li></ul></div>
+    <div class="foda-card oportunidades"><h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#4FD8E8" stroke-width="2"/><path d="M12 7v5l3 3" stroke="#4FD8E8" stroke-width="2" stroke-linecap="round"/></svg>Oportunidades</h3><ul><li>Fortalecer confianza grupal</li><li>Mejorar planificación y tiempo</li><li>Nuevas metodologías</li><li>Mayor compromiso</li></ul></div>
+    <div class="foda-card debilidades"><h3><svg viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01" stroke="#E8907F" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="9" fill="none" stroke="#E8907F" stroke-width="2"/></svg>Debilidades</h3><ul><li>Manejo del tiempo</li><li>Desacuerdos en decisiones</li><li>Distinto nivel de compromiso</li><li>Exceso de confianza</li></ul></div>
+    <div class="foda-card amenazas"><h3><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z" fill="none" stroke="#E8907F" stroke-width="2"/><path d="M12 9v4m0 3h.01" stroke="#E8907F" stroke-width="2" stroke-linecap="round"/></svg>Amenazas</h3><ul><li>Saturación de otros cursos</li><li>Ausencia de integrantes</li><li>Dependencia de una persona</li><li>Pérdida de motivación</li></ul></div>
+  </div>
+</section>
+
+<!-- 9. CONCLUSIONES -->
+<section id="conclusiones">
+  <div class="step-tag"><div class="step-num">9</div><div class="step-label">Conclusiones</div></div>
+  <h2 class="sec-title">Lo que aprendimos</h2>
+  <p class="sec-lead">El análisis confirma que los algoritmos se han convertido en actores activos dentro de los procesos de comunicación e información digital, con efectos que van mucho más allá de la pantalla.</p>
+  <div class="conc-grid">
+    <div class="conc-card"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="#4FD8E8" stroke-width="2"/><path d="M24 16v8l6 4" stroke="#4FD8E8" stroke-width="2" stroke-linecap="round"/></svg><h3>No son neutrales</h3><p>TikTok e Instagram recopilan constantemente datos de interacciones y tiempo de visualización para predecir qué contenido generará mayor engagement. La información que recibe cada usuario es una versión filtrada según criterios algorítmicos y comerciales, no una visión amplia de la realidad.</p></div>
+    <div class="conc-card"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="none" stroke="#E8907F" stroke-width="2"/><circle cx="24" cy="24" r="6" fill="none" stroke="#E8907F" stroke-width="2"/></svg><h3>Refuerzan sesgos</h3><p>La exposición continua a contenidos seleccionados contribuye a la formación de sesgos cognitivos, especialmente en adolescentes, generando burbujas y cámaras de eco que reducen el contacto con perspectivas diversas y debilitan el pensamiento crítico.</p></div>
+    <div class="conc-card"><svg viewBox="0 0 48 48"><path d="M24 8l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1z" fill="none" stroke="#7FD8A4" stroke-width="1.6"/></svg><h3>Trasciende la pantalla</h3><p>El sesgo algorítmico influye en el comportamiento, las ideologías y la toma de decisiones, pudiendo normalizar actitudes extremistas. Es fundamental fortalecer la alfabetización digital y exigir mayor transparencia en el funcionamiento de los algoritmos.</p></div>
+  </div>
+</section>
+
+<footer>Fundamentos en Competencias Digitales · Ciclo I · 2026-1 · USIL</footer>
+
+<script>
+  const svg = document.getElementById('nodeBg');
+  const W=1440,H=900,pts=[],cols=14,rows=9;
+  for(let i=0;i<cols;i++) for(let j=0;j<rows;j++) pts.push({x:(i/(cols-1))*W+(Math.random()-0.5)*60, y:(j/(rows-1))*H+(Math.random()-0.5)*60});
+  let s='';
+  for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+    const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y, d=Math.sqrt(dx*dx+dy*dy);
+    if(d<110 && Math.random()<0.35) s+=`<line x1="${pts[i].x}" y1="${pts[i].y}" x2="${pts[j].x}" y2="${pts[j].y}" stroke="#2E86AB" stroke-width="0.6" opacity="0.22"/>`;
+  }
+  pts.forEach(p=> s+=`<circle cx="${p.x}" cy="${p.y}" r="${1.4+Math.random()*1.4}" fill="#4FD8E8" opacity="${0.25+Math.random()*0.4}"/>`);
+  svg.innerHTML = s;
+
+  document.querySelectorAll('.smart-tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      const panel = document.getElementById('panel-'+tab.dataset.tab);
+      const isActive = tab.classList.contains('active');
+      tab.classList.toggle('active');
+      panel.classList.toggle('active');
+      tab.textContent = panel.classList.contains('active') ? 'Ocultar SMART' : 'Ver SMART';
+    });
+  });
+</script>
+</body>
+</html>
